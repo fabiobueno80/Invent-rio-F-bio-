@@ -1,91 +1,672 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <title>Contagem de Inventário - QR Code</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Extintores Veiculares</title>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
-    body { font-family: Arial, sans-serif; padding: 20px; }
-    #reader { width: 300px; margin-bottom: 20px; }
-    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
-    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
-    input[type=number] { width: 80px; }
-    button { padding: 8px 12px; margin-top: 10px; }
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --primary: #0d47a1;
+      --primary-soft: #e8f0fe;
+      --danger: #c62828;
+      --warning: #ef6c00;
+      --ok: #2e7d32;
+      --text: #263238;
+      --muted: #607d8b;
+      --border: #dbe2e8;
+      --radius: 12px;
+      --shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    header {
+      padding: 20px;
+      background: var(--primary);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.2rem, 1.7vw, 1.7rem);
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      opacity: 0.9;
+      font-size: 0.95rem;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .nav-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .btn-danger {
+      background: #ffebee;
+      color: var(--danger);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .kpi h3 {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .kpi p {
+      margin: 8px 0 0;
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    .alert-vencido p { color: var(--danger); }
+    .alert-proximo p { color: var(--warning); }
+    .alert-total p { color: var(--ok); }
+
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 1.1rem;
+    }
+
+    #reader {
+      width: min(100%, 420px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .scanner-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .scan-result {
+      background: #fafbfd;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.95rem;
+    }
+
+    form {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font: inherit;
+      background: #fff;
+    }
+
+    textarea { min-height: 42px; resize: vertical; }
+
+    .full-width { grid-column: 1 / -1; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      background: white;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      padding: 8px;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .badge {
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .badge-vencido { background: #ffebee; color: var(--danger); }
+    .badge-proximo { background: #fff3e0; color: var(--warning); }
+    .badge-ok { background: #e8f5e9; color: var(--ok); }
+
+    .muted { color: var(--muted); font-size: 0.86rem; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 600px) {
+      header, main { padding: 14px; }
+      .btn { width: 100%; }
+      .nav-actions { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <h2>Contagem de Inventário via QR Code</h2>
-  <div id="reader"></div>
+  <header>
+    <h1>Controle de Extintores Veiculares</h1>
+    <div class="subtitle">Entrega, rastreio e vencimento com QR Code do selo Inmetro</div>
+  </header>
 
-  <div id="resultado">
-    <p><strong>Item:</strong> <span id="material"></span></p>
-    <label for="quantidade">Quantidade:</label>
-    <input type="number" id="quantidade" min="0">
-    <button onclick="salvarItem()">Salvar</button>
-  </div>
+  <main>
+    <section class="nav-actions">
+      <button class="btn btn-primary" onclick="showSection('scanner-section')">Escanear QR Code</button>
+      <button class="btn btn-secondary" onclick="showSection('form-section')">Registrar entrega</button>
+      <button class="btn btn-secondary" onclick="showSection('consulta-section')">Consultar registros</button>
+      <button class="btn btn-secondary" onclick="showSection('dashboard-section')">Dashboard</button>
+    </section>
 
-  <table id="tabela">
-    <thead>
-      <tr><th>Material</th><th>Quantidade</th></tr>
-    </thead>
-    <tbody></tbody>
-  </table>
+    <section id="dashboard-section" class="card">
+      <h2 class="section-title">Dashboard</h2>
+      <div class="grid">
+        <article class="card kpi alert-total">
+          <h3>Total de extintores cadastrados</h3>
+          <p id="kpi-total">0</p>
+        </article>
+        <article class="card kpi alert-vencido">
+          <h3>Extintores vencidos</h3>
+          <p id="kpi-vencidos">0</p>
+        </article>
+        <article class="card kpi alert-proximo">
+          <h3>Vencem em até 30 dias</h3>
+          <p id="kpi-proximos">0</p>
+        </article>
+      </div>
 
-  <button onclick="exportarExcel()">Exportar para Excel</button>
+      <div class="card" style="margin-top: 12px;">
+        <h3 class="section-title">Últimas entregas registradas</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Placa</th>
+                <th>Código QR</th>
+                <th>Data entrega</th>
+                <th>Vencimento</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="ultimas-entregas"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top: 12px;">
+        <article class="card">
+          <h3 class="section-title">Painel de alertas</h3>
+          <p class="muted">Extintores vencidos:</p>
+          <ul id="lista-vencidos"></ul>
+          <p class="muted">Vencimento em 30 dias:</p>
+          <ul id="lista-proximos"></ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="scanner-section" class="card hidden">
+      <h2 class="section-title">1) Leitura do QR Code</h2>
+      <div class="scanner-row">
+        <button class="btn btn-primary" id="btn-start-scan">Iniciar câmera</button>
+        <button class="btn btn-danger" id="btn-stop-scan">Parar câmera</button>
+      </div>
+      <div id="reader"></div>
+      <div class="scan-result">
+        <div><strong>Código QR:</strong> <span id="scan-qr">-</span></div>
+        <div><strong>Número do selo:</strong> <span id="scan-selo">-</span></div>
+        <div><strong>Identificação do extintor:</strong> <span id="scan-extintor">-</span></div>
+      </div>
+      <p class="muted">Após leitura, o formulário de entrega será preenchido automaticamente.</p>
+    </section>
+
+    <section id="form-section" class="card hidden">
+      <h2 class="section-title">2) Formulário de entrega</h2>
+      <form id="entrega-form">
+        <div class="field">
+          <label for="qrCode">Código QR</label>
+          <input id="qrCode" name="qrCode" readonly required />
+        </div>
+
+        <div class="field">
+          <label for="numeroSelo">Número do selo</label>
+          <input id="numeroSelo" name="numeroSelo" readonly required />
+        </div>
+
+        <div class="field">
+          <label for="identificacaoExtintor">Identificação do extintor</label>
+          <input id="identificacaoExtintor" name="identificacaoExtintor" readonly required />
+        </div>
+
+        <div class="field">
+          <label for="dataEntrega">Data da entrega</label>
+          <input id="dataEntrega" name="dataEntrega" type="date" required />
+        </div>
+
+        <div class="field">
+          <label for="placaVeiculo">Placa do veículo</label>
+          <input id="placaVeiculo" name="placaVeiculo" maxlength="8" placeholder="ABC1D23" required />
+        </div>
+
+        <div class="field">
+          <label for="responsavel">Responsável pela entrega</label>
+          <input id="responsavel" name="responsavel" placeholder="Nome do colaborador" required />
+        </div>
+
+        <div class="field">
+          <label for="dataVencimento">Vencimento automático (+12 meses)</label>
+          <input id="dataVencimento" name="dataVencimento" type="date" readonly required />
+        </div>
+
+        <div class="field full-width">
+          <label for="observacoes">Observações</label>
+          <textarea id="observacoes" name="observacoes" placeholder="Informações adicionais"></textarea>
+        </div>
+
+        <div class="full-width scanner-row">
+          <button class="btn btn-primary" type="submit">Salvar entrega</button>
+          <button class="btn btn-secondary" type="button" id="btn-limpar">Limpar formulário</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="consulta-section" class="card hidden">
+      <h2 class="section-title">3) Consulta de registros</h2>
+      <form id="filtros" class="full-width" onsubmit="event.preventDefault();">
+        <div class="field">
+          <label for="filtroPlaca">Placa do veículo</label>
+          <input id="filtroPlaca" placeholder="Digite a placa" />
+        </div>
+        <div class="field">
+          <label for="filtroQr">Código QR</label>
+          <input id="filtroQr" placeholder="Digite o código QR" />
+        </div>
+        <div class="field">
+          <label for="filtroDataEntrega">Data de entrega</label>
+          <input id="filtroDataEntrega" type="date" />
+        </div>
+        <div class="field">
+          <label for="filtroVencimento">Data de vencimento</label>
+          <input id="filtroVencimento" type="date" />
+        </div>
+        <div class="full-width scanner-row">
+          <button class="btn btn-secondary" type="button" onclick="renderConsulta()">Aplicar filtros</button>
+          <button class="btn btn-secondary" type="button" onclick="limparFiltros()">Limpar filtros</button>
+          <button class="btn btn-primary" type="button" onclick="exportarCSV()">Exportar registros CSV</button>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Código QR</th>
+              <th>Número selo</th>
+              <th>Identificação</th>
+              <th>Data entrega</th>
+              <th>Placa</th>
+              <th>Responsável</th>
+              <th>Vencimento</th>
+              <th>Observações</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="consulta-tabela"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
   <script>
-    const leitor = new Html5Qrcode("reader");
-    const config = { fps: 10, qrbox: 250 };
-    let ultimoMaterial = "";
+    const STORAGE_KEY = 'extintoresRegistros';
+    const today = () => new Date().toISOString().slice(0, 10);
+    const sections = ['dashboard-section', 'scanner-section', 'form-section', 'consulta-section'];
 
-    function iniciarScanner() {
-      leitor.start({ facingMode: "environment" }, config,
-        qrCodeMessage => {
-          document.getElementById("material").textContent = qrCodeMessage;
-          ultimoMaterial = qrCodeMessage;
-        },
-        error => {}
-      );
+    const html5QrCode = new Html5Qrcode('reader');
+    const scannerConfig = { fps: 10, qrbox: { width: 220, height: 220 } };
+    let scannerRunning = false;
+
+    function parseQrData(raw) {
+      const clean = (raw || '').trim();
+      const parts = clean.split(/[|;,]/).map((p) => p.trim()).filter(Boolean);
+      const selo = parts[1] || clean.slice(0, 12);
+      const identificacao = parts[2] || `EXT-${clean.slice(-6) || '000000'}`;
+      return { qrCode: clean, numeroSelo: selo, identificacaoExtintor: identificacao };
     }
 
-    function salvarItem() {
-      const material = ultimoMaterial;
-      const quantidade = document.getElementById("quantidade").value;
-      if (!material || !quantidade) {
-        alert("Escaneie um item e informe a quantidade.");
+    function addMonths(dateIso, months) {
+      const date = new Date(`${dateIso}T00:00:00`);
+      date.setMonth(date.getMonth() + months);
+      return date.toISOString().slice(0, 10);
+    }
+
+    function formatDate(dateIso) {
+      if (!dateIso) return '-';
+      const [y, m, d] = dateIso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function getRecords() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function saveRecords(records) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function normalizePlate(value) {
+      return (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
+    }
+
+    function getStatus(vencimento) {
+      const now = new Date();
+      const limit = new Date(now);
+      limit.setDate(limit.getDate() + 30);
+      const due = new Date(`${vencimento}T00:00:00`);
+      if (due < new Date(now.toDateString())) return 'Vencido';
+      if (due <= limit) return 'Vence em 30 dias';
+      return 'Em dia';
+    }
+
+    function statusBadge(status) {
+      if (status === 'Vencido') return '<span class="badge badge-vencido">Vencido</span>';
+      if (status === 'Vence em 30 dias') return '<span class="badge badge-proximo">30 dias</span>';
+      return '<span class="badge badge-ok">Em dia</span>';
+    }
+
+    function fillFormWithScan(data) {
+      qrCode.value = data.qrCode;
+      numeroSelo.value = data.numeroSelo;
+      identificacaoExtintor.value = data.identificacaoExtintor;
+      dataEntrega.value = dataEntrega.value || today();
+      dataVencimento.value = addMonths(dataEntrega.value, 12);
+      scanQr.textContent = data.qrCode;
+      scanSelo.textContent = data.numeroSelo;
+      scanExtintor.textContent = data.identificacaoExtintor;
+      showSection('form-section');
+    }
+
+    function showSection(id) {
+      sections.forEach((s) => document.getElementById(s).classList.toggle('hidden', s !== id));
+      if (id === 'dashboard-section') renderDashboard();
+      if (id === 'consulta-section') renderConsulta();
+    }
+
+    async function startScanner() {
+      if (scannerRunning) return;
+      try {
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          scannerConfig,
+          (decodedText) => {
+            fillFormWithScan(parseQrData(decodedText));
+            stopScanner();
+          },
+          () => {}
+        );
+        scannerRunning = true;
+      } catch (e) {
+        alert('Não foi possível iniciar a câmera. Verifique permissões do navegador.');
+      }
+    }
+
+    async function stopScanner() {
+      if (!scannerRunning) return;
+      await html5QrCode.stop();
+      scannerRunning = false;
+    }
+
+    function resetForm() {
+      entregaForm.reset();
+      dataEntrega.value = today();
+      dataVencimento.value = addMonths(dataEntrega.value, 12);
+    }
+
+    function renderConsulta() {
+      const records = getRecords();
+      const placa = normalizePlate(filtroPlaca.value);
+      const qr = filtroQr.value.trim().toLowerCase();
+      const dtEntrega = filtroDataEntrega.value;
+      const dtVenc = filtroVencimento.value;
+
+      const filtered = records.filter((r) => {
+        const byPlate = !placa || normalizePlate(r.placaVeiculo).includes(placa);
+        const byQr = !qr || r.qrCode.toLowerCase().includes(qr);
+        const byEntrega = !dtEntrega || r.dataEntrega === dtEntrega;
+        const byVenc = !dtVenc || r.dataVencimento === dtVenc;
+        return byPlate && byQr && byEntrega && byVenc;
+      });
+
+      consultaTabela.innerHTML = filtered.map((r) => {
+        const status = getStatus(r.dataVencimento);
+        return `
+          <tr>
+            <td>${r.id}</td>
+            <td>${r.qrCode}</td>
+            <td>${r.numeroSelo}</td>
+            <td>${r.identificacaoExtintor}</td>
+            <td>${formatDate(r.dataEntrega)}</td>
+            <td>${r.placaVeiculo}</td>
+            <td>${r.responsavel}</td>
+            <td>${formatDate(r.dataVencimento)}</td>
+            <td>${r.observacoes || '-'}</td>
+            <td>${statusBadge(status)}</td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="10">Nenhum registro encontrado.</td></tr>';
+    }
+
+    function renderDashboard() {
+      const records = getRecords();
+      const withStatus = records.map((r) => ({ ...r, status: getStatus(r.dataVencimento) }));
+      const vencidos = withStatus.filter((r) => r.status === 'Vencido');
+      const proximos = withStatus.filter((r) => r.status === 'Vence em 30 dias');
+
+      kpiTotal.textContent = String(records.length);
+      kpiVencidos.textContent = String(vencidos.length);
+      kpiProximos.textContent = String(proximos.length);
+
+      const latest = [...records].sort((a, b) => b.id - a.id).slice(0, 5);
+      ultimasEntregas.innerHTML = latest.map((r) => {
+        const status = getStatus(r.dataVencimento);
+        return `
+          <tr>
+            <td>${r.id}</td>
+            <td>${r.placaVeiculo}</td>
+            <td>${r.qrCode}</td>
+            <td>${formatDate(r.dataEntrega)}</td>
+            <td>${formatDate(r.dataVencimento)}</td>
+            <td>${statusBadge(status)}</td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="6">Nenhuma entrega registrada.</td></tr>';
+
+      listaVencidos.innerHTML = vencidos.map((r) => `<li>${r.placaVeiculo} - ${formatDate(r.dataVencimento)} (${r.qrCode})</li>`).join('') || '<li>Nenhum extintor vencido.</li>';
+      listaProximos.innerHTML = proximos.map((r) => `<li>${r.placaVeiculo} - ${formatDate(r.dataVencimento)} (${r.qrCode})</li>`).join('') || '<li>Nenhum extintor próximo do vencimento.</li>';
+    }
+
+    function limparFiltros() {
+      filtros.reset();
+      renderConsulta();
+    }
+
+    function exportarCSV() {
+      const records = getRecords();
+      if (!records.length) {
+        alert('Não existem registros para exportar.');
         return;
       }
 
-      const tabela = document.querySelector("#tabela tbody");
-      const linha = document.createElement("tr");
-      linha.innerHTML = `<td>${material}</td><td>${quantidade}</td>`;
-      tabela.appendChild(linha);
+      const header = [
+        'ID',
+        'Codigo QR',
+        'Numero selo',
+        'Identificacao extintor',
+        'Data entrega',
+        'Placa',
+        'Responsavel',
+        'Data vencimento',
+        'Observacoes'
+      ];
 
-      const dados = JSON.parse(localStorage.getItem("inventario") || "[]");
-      dados.push({ material, quantidade });
-      localStorage.setItem("inventario", JSON.stringify(dados));
+      const rows = records.map((r) => [
+        r.id,
+        r.qrCode,
+        r.numeroSelo,
+        r.identificacaoExtintor,
+        r.dataEntrega,
+        r.placaVeiculo,
+        r.responsavel,
+        r.dataVencimento,
+        (r.observacoes || '').replaceAll('"', '""')
+      ]);
 
-      document.getElementById("quantidade").value = "";
-      document.getElementById("material").textContent = "";
+      const csv = [header, ...rows]
+        .map((row) => row.map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(';'))
+        .join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `extintores_${today()}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
     }
 
-    function exportarExcel() {
-      const dados = JSON.parse(localStorage.getItem("inventario") || "[]");
-      if (dados.length === 0) {
-        alert("Nenhum dado para exportar.");
+    dataEntrega.addEventListener('change', () => {
+      dataVencimento.value = addMonths(dataEntrega.value, 12);
+    });
+
+    placaVeiculo.addEventListener('input', () => {
+      placaVeiculo.value = normalizePlate(placaVeiculo.value);
+    });
+
+    entregaForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!qrCode.value) {
+        alert('Escaneie um QR Code antes de registrar a entrega.');
+        showSection('scanner-section');
         return;
       }
 
-      const planilha = XLSX.utils.json_to_sheet(dados);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, planilha, "Inventário");
-      XLSX.writeFile(workbook, "inventario.xlsx");
-    }
+      const records = getRecords();
+      const record = {
+        id: records.length ? Math.max(...records.map((r) => r.id)) + 1 : 1,
+        qrCode: qrCode.value,
+        numeroSelo: numeroSelo.value,
+        identificacaoExtintor: identificacaoExtintor.value,
+        dataEntrega: dataEntrega.value,
+        placaVeiculo: placaVeiculo.value,
+        responsavel: responsavel.value.trim(),
+        dataVencimento: dataVencimento.value,
+        observacoes: observacoes.value.trim()
+      };
 
-    window.onload = () => {
-      iniciarScanner();
-    };
+      records.push(record);
+      saveRecords(records);
+      renderDashboard();
+      renderConsulta();
+      alert('Entrega registrada com sucesso!');
+      resetForm();
+      showSection('dashboard-section');
+    });
+
+    btnStartScan.addEventListener('click', startScanner);
+    btnStopScan.addEventListener('click', stopScanner);
+    btnLimpar.addEventListener('click', resetForm);
+
+    resetForm();
+    renderDashboard();
+    renderConsulta();
   </script>
 </body>
 </html>
